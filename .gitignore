@@ -1,0 +1,23 @@
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs e editores
+.idea/
+*.iml
+.vscode/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Arquivos locais de trabalho (fora do repositório por enquanto)
+.claude/
+CLAUDE.md
+Claude outputs/
+ideia.txt

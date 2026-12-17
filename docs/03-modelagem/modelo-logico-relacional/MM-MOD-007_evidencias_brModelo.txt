@@ -1,0 +1,291 @@
+MM-MOD-007 — Evidências extraídas pelo próprio brModelo 3.2 (brModelo.jar oficial)
+Arquivo inspecionado: docs/03-modelagem/modelo-logico-relacional/MM-MOD-007_Modelo_Logico_Relacional.brM3
+SHA-256: f80b0bee30de0b4aa42c5291ab530a5046e771dd97b430a70b8edaaca383dc37 (lido de volta da pasta do projeto em 24/11/2026)
+Para cada IR: validado(arquivo) = estado gravado no .brM3; revalidado = resultado de uma nova validação feita pelo brModelo.
+DDL: texto gerado pela rotina de DDL do brModelo (DDLGenerate), usado aqui apenas como evidência das restrições — não é um script SQL do projeto.
+
+Tabelas: 12
+
+## TABELA conta  bounds=440,40,220x172
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo email | compl=[NOT NULL] key=false fkey=false unique=true
+  campo hash_senha | compl=[NOT NULL] key=false fkey=false unique=false
+  campo tipo | compl=[NOT NULL] key=false fkey=false unique=true
+  campo nome_exibicao | compl=[] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(conta.id)
+  IR[1] tpUNIQUE validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(conta.email)
+  IR[2] tpUNIQUE validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(conta.id, conta.tipo)
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE conta (
+      id NOT NULL PRIMARY KEY,
+      email NOT NULL UNIQUE,
+      hash_senha NOT NULL,
+      tipo NOT NULL,
+      nome_exibicao,
+      UNIQUE (id, tipo)
+  );
+
+## TABELA desafio  bounds=1140,300,200x106
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo situacao | compl=[NOT NULL] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(desafio.id)
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE desafio (
+      id NOT NULL PRIMARY KEY,
+      situacao NOT NULL
+  );
+
+## TABELA versao_desafio  bounds=780,260,230x370
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo desafio_id | compl=[NOT NULL] key=false fkey=true unique=true
+  campo numero | compl=[NOT NULL] key=false fkey=false unique=true
+  campo situacao | compl=[NOT NULL] key=false fkey=false unique=false
+  campo titulo | compl=[] key=false fkey=false unique=false
+  campo descricao | compl=[] key=false fkey=false unique=false
+  campo dificuldade | compl=[] key=false fkey=false unique=false
+  campo categoria | compl=[] key=false fkey=false unique=false
+  campo contexto | compl=[] key=false fkey=false unique=false
+  campo enunciado | compl=[] key=false fkey=false unique=false
+  campo codigo_fonte | compl=[] key=false fkey=false unique=false
+  campo alteracoes | compl=[] key=false fkey=false unique=false
+  campo solucao_referencia | compl=[] key=false fkey=false unique=false
+  campo explicacao_solucao | compl=[] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(versao_desafio.id)
+  IR[1] tpUNIQUE validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(versao_desafio.desafio_id, versao_desafio.numero)
+  IR[2] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(versao_desafio.desafio_id) -> origem=(desafio.id) | IR referenciada=desafio.tpPK(desafio.id) | ligacao=ok | onDelete=[RESTRICT]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE versao_desafio (
+      id NOT NULL PRIMARY KEY,
+      desafio_id NOT NULL,
+      numero NOT NULL,
+      situacao NOT NULL,
+      titulo,
+      descricao,
+      dificuldade,
+      categoria,
+      contexto,
+      enunciado,
+      codigo_fonte,
+      alteracoes,
+      solucao_referencia,
+      explicacao_solucao,
+      UNIQUE (desafio_id, numero)
+  );
+   
+  ALTER TABLE versao_desafio ADD CONSTRAINT FK_versao_desafio_3
+      FOREIGN KEY (desafio_id)
+      REFERENCES desafio (id)
+      ON DELETE RESTRICT;
+
+## TABELA problema_esperado  bounds=780,740,230x194
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo versao_id | compl=[NOT NULL] key=false fkey=true unique=false
+  campo localizacao_referencia | compl=[] key=false fkey=false unique=false
+  campo descricao | compl=[] key=false fkey=false unique=false
+  campo explicacao_educacional | compl=[] key=false fkey=false unique=false
+  campo comportamento_esperado | compl=[] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(problema_esperado.id)
+  IR[1] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(problema_esperado.versao_id) -> origem=(versao_desafio.id) | IR referenciada=versao_desafio.tpPK(versao_desafio.id) | ligacao=ok | onDelete=[RESTRICT]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE problema_esperado (
+      id NOT NULL PRIMARY KEY,
+      versao_id NOT NULL,
+      localizacao_referencia,
+      descricao,
+      explicacao_educacional,
+      comportamento_esperado
+  );
+   
+  ALTER TABLE problema_esperado ADD CONSTRAINT FK_problema_esperado_2
+      FOREIGN KEY (versao_id)
+      REFERENCES versao_desafio (id)
+      ON DELETE RESTRICT;
+
+## TABELA criterio_avaliacao  bounds=1140,773,220x128
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo problema_esperado_id | compl=[NOT NULL] key=false fkey=true unique=false
+  campo definicao_regra | compl=[NOT NULL] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(criterio_avaliacao.id)
+  IR[1] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(criterio_avaliacao.problema_esperado_id) -> origem=(problema_esperado.id) | IR referenciada=problema_esperado.tpPK(problema_esperado.id) | ligacao=ok | onDelete=[RESTRICT]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE criterio_avaliacao (
+      id NOT NULL PRIMARY KEY,
+      problema_esperado_id NOT NULL,
+      definicao_regra NOT NULL
+  );
+   
+  ALTER TABLE criterio_avaliacao ADD CONSTRAINT FK_criterio_avaliacao_2
+      FOREIGN KEY (problema_esperado_id)
+      REFERENCES problema_esperado (id)
+      ON DELETE RESTRICT;
+
+## TABELA solicitacao_recuperacao_senha  bounds=60,40,260x150
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo conta_id | compl=[NOT NULL] key=false fkey=true unique=false
+  campo data_hora_solicitacao | compl=[NOT NULL] key=false fkey=false unique=false
+  campo data_hora_uso | compl=[] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(solicitacao_recuperacao_senha.id)
+  IR[1] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(solicitacao_recuperacao_senha.conta_id) -> origem=(conta.id) | IR referenciada=conta.tpPK(conta.id) | ligacao=ok | onDelete=[]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE solicitacao_recuperacao_senha (
+      id NOT NULL PRIMARY KEY,
+      conta_id NOT NULL,
+      data_hora_solicitacao NOT NULL,
+      data_hora_uso
+  );
+   
+  ALTER TABLE solicitacao_recuperacao_senha ADD CONSTRAINT FK_solicitacao_recuperacao_senha_2
+      FOREIGN KEY (conta_id)
+      REFERENCES conta (id);
+
+## TABELA solicitacao_exclusao_conta  bounds=780,40,260x150
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo aprendiz_id | compl=[NOT NULL] key=false fkey=true unique=false
+  campo tipo_conta | compl=[NOT NULL] key=false fkey=true unique=false
+  campo data_hora_solicitacao | compl=[NOT NULL] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(solicitacao_exclusao_conta.id)
+  IR[1] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(solicitacao_exclusao_conta.aprendiz_id, solicitacao_exclusao_conta.tipo_conta) -> origem=(conta.id, conta.tipo) | IR referenciada=conta.tpUNIQUE(conta.id, conta.tipo) | ligacao=ok | onDelete=[]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE solicitacao_exclusao_conta (
+      id NOT NULL PRIMARY KEY,
+      aprendiz_id NOT NULL,
+      tipo_conta NOT NULL,
+      data_hora_solicitacao NOT NULL
+  );
+   
+  ALTER TABLE solicitacao_exclusao_conta ADD CONSTRAINT FK_solicitacao_exclusao_conta_2
+      FOREIGN KEY (aprendiz_id, tipo_conta)
+      REFERENCES conta (id, tipo);
+
+## TABELA tentativa  bounds=440,300,220x172
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo aprendiz_id | compl=[NOT NULL] key=false fkey=true unique=false
+  campo tipo_conta | compl=[NOT NULL] key=false fkey=true unique=false
+  campo versao_id | compl=[NOT NULL] key=false fkey=true unique=false
+  campo data_hora_envio | compl=[NOT NULL] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(tentativa.id)
+  IR[1] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(tentativa.aprendiz_id, tentativa.tipo_conta) -> origem=(conta.id, conta.tipo) | IR referenciada=conta.tpUNIQUE(conta.id, conta.tipo) | ligacao=ok | onDelete=[]
+  IR[2] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(tentativa.versao_id) -> origem=(versao_desafio.id) | IR referenciada=versao_desafio.tpPK(versao_desafio.id) | ligacao=ok | onDelete=[RESTRICT]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE tentativa (
+      id NOT NULL PRIMARY KEY,
+      aprendiz_id NOT NULL,
+      tipo_conta NOT NULL,
+      versao_id NOT NULL,
+      data_hora_envio NOT NULL
+  );
+   
+  ALTER TABLE tentativa ADD CONSTRAINT FK_tentativa_2
+      FOREIGN KEY (aprendiz_id, tipo_conta)
+      REFERENCES conta (id, tipo);
+   
+  ALTER TABLE tentativa ADD CONSTRAINT FK_tentativa_3
+      FOREIGN KEY (versao_id)
+      REFERENCES versao_desafio (id)
+      ON DELETE RESTRICT;
+
+## TABELA observacao  bounds=440,560,220x172
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo tentativa_id | compl=[NOT NULL] key=false fkey=true unique=false
+  campo localizacao | compl=[NOT NULL] key=false fkey=false unique=false
+  campo descricao | compl=[NOT NULL] key=false fkey=false unique=false
+  campo justificativa | compl=[NOT NULL] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(observacao.id)
+  IR[1] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(observacao.tentativa_id) -> origem=(tentativa.id) | IR referenciada=tentativa.tpPK(tentativa.id) | ligacao=ok | onDelete=[RESTRICT]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE observacao (
+      id NOT NULL PRIMARY KEY,
+      tentativa_id NOT NULL,
+      localizacao NOT NULL,
+      descricao NOT NULL,
+      justificativa NOT NULL
+  );
+   
+  ALTER TABLE observacao ADD CONSTRAINT FK_observacao_2
+      FOREIGN KEY (tentativa_id)
+      REFERENCES tentativa (id)
+      ON DELETE RESTRICT;
+
+## TABELA feedback  bounds=100,300,220x128
+  campo id | compl=[NOT NULL] key=true fkey=false unique=false
+  campo tentativa_id | compl=[NOT NULL] key=false fkey=true unique=true
+  campo data_hora_conclusao | compl=[NOT NULL] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(feedback.id)
+  IR[1] tpUNIQUE validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(feedback.tentativa_id)
+  IR[2] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(feedback.tentativa_id) -> origem=(tentativa.id) | IR referenciada=tentativa.tpPK(tentativa.id) | ligacao=ok | onDelete=[RESTRICT]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE feedback (
+      id NOT NULL PRIMARY KEY,
+      tentativa_id NOT NULL UNIQUE,
+      data_hora_conclusao NOT NULL
+  );
+   
+  ALTER TABLE feedback ADD CONSTRAINT FK_feedback_3
+      FOREIGN KEY (tentativa_id)
+      REFERENCES tentativa (id)
+      ON DELETE RESTRICT;
+
+## TABELA resultado_problema  bounds=100,820,230x128
+  campo feedback_id | compl=[NOT NULL] key=true fkey=true unique=false
+  campo problema_esperado_id | compl=[NOT NULL] key=true fkey=true unique=false
+  campo reconhecido | compl=[NOT NULL] key=false fkey=false unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(resultado_problema.feedback_id, resultado_problema.problema_esperado_id)
+  IR[1] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(resultado_problema.feedback_id) -> origem=(feedback.id) | IR referenciada=feedback.tpPK(feedback.id) | ligacao=ok | onDelete=[RESTRICT]
+  IR[2] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(resultado_problema.problema_esperado_id) -> origem=(problema_esperado.id) | IR referenciada=problema_esperado.tpPK(problema_esperado.id) | ligacao=ok | onDelete=[RESTRICT]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE resultado_problema (
+      feedback_id NOT NULL,
+      problema_esperado_id NOT NULL,
+      reconhecido NOT NULL,
+      PRIMARY KEY (feedback_id, problema_esperado_id)
+  );
+   
+  ALTER TABLE resultado_problema ADD CONSTRAINT FK_resultado_problema_2
+      FOREIGN KEY (feedback_id)
+      REFERENCES feedback (id)
+      ON DELETE RESTRICT;
+   
+  ALTER TABLE resultado_problema ADD CONSTRAINT FK_resultado_problema_3
+      FOREIGN KEY (problema_esperado_id)
+      REFERENCES problema_esperado (id)
+      ON DELETE RESTRICT;
+
+## TABELA fundamentacao  bounds=100,560,230x128
+  campo feedback_id | compl=[NOT NULL] key=true fkey=true unique=false
+  campo problema_esperado_id | compl=[NOT NULL] key=true fkey=true unique=false
+  campo observacao_id | compl=[NOT NULL] key=true fkey=true unique=false
+  IR[0] tpPK validado(arquivo)=true (Validada) | revalidado=true (Validada) | campos=(fundamentacao.feedback_id, fundamentacao.problema_esperado_id, fundamentacao.observacao_id)
+  IR[1] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(fundamentacao.feedback_id, fundamentacao.problema_esperado_id) -> origem=(resultado_problema.feedback_id, resultado_problema.problema_esperado_id) | IR referenciada=resultado_problema.tpPK(resultado_problema.feedback_id, resultado_problema.problema_esperado_id) | ligacao=ok | onDelete=[RESTRICT]
+  IR[2] tpFK validado(arquivo)=true (Validada) | revalidado=true (Validada) | destino=(fundamentacao.observacao_id) -> origem=(observacao.id) | IR referenciada=observacao.tpPK(observacao.id) | ligacao=ok | onDelete=[RESTRICT]
+  --- DDL gerado pelo brModelo ---
+  CREATE TABLE fundamentacao (
+      feedback_id NOT NULL,
+      problema_esperado_id NOT NULL,
+      observacao_id NOT NULL,
+      PRIMARY KEY (feedback_id, problema_esperado_id, observacao_id)
+  );
+   
+  ALTER TABLE fundamentacao ADD CONSTRAINT FK_fundamentacao_2
+      FOREIGN KEY (feedback_id, problema_esperado_id)
+      REFERENCES resultado_problema (feedback_id, problema_esperado_id)
+      ON DELETE RESTRICT;
+   
+  ALTER TABLE fundamentacao ADD CONSTRAINT FK_fundamentacao_3
+      FOREIGN KEY (observacao_id)
+      REFERENCES observacao (id)
+      ON DELETE RESTRICT;
+
+## LIGACOES
+  versao_desafio (1,n)  --->  desafio (1,1)  | cardA@1017,334 cardB@1097,334 | pontos=2
+  problema_esperado (0,n)  --->  versao_desafio (1,1)  | cardA@854,717 cardB@859,637 | pontos=2
+  criterio_avaliacao (0,n)  --->  problema_esperado (1,1)  | cardA@1092,819 cardB@1017,819 | pontos=2
+  solicitacao_recuperacao_senha (0,n)  --->  conta (1,1)  | cardA@327,84 cardB@397,84 | pontos=2
+  solicitacao_exclusao_conta (0,n)  --->  conta (1,1)  | cardA@732,94 cardB@667,94 | pontos=2
+  tentativa (0,n)  --->  conta (1,1)  | cardA@489,277 cardB@494,219 | pontos=2
+  tentativa (0,n)  --->  versao_desafio (1,1)  | cardA@667,364 cardB@737,364 | pontos=2
+  observacao (0,n)  --->  tentativa (1,1)  | cardA@509,537 cardB@514,479 | pontos=2
+  feedback (0,1)  --->  tentativa (1,1)  | cardA@327,344 cardB@397,344 | pontos=2
+  resultado_problema (1,n)  --->  feedback (1,1)  | cardA@55,864 cardB@57,349 | pontos=4
+  resultado_problema (0,n)  --->  problema_esperado (1,1)  | cardA@337,884 cardB@737,884 | pontos=2
+  fundamentacao (0,n)  --->  resultado_problema (1,1)  | cardA@174,695 cardB@179,797 | pontos=2
+  fundamentacao (0,n)  --->  observacao (1,1)  | cardA@337,604 cardB@397,604 | pontos=2

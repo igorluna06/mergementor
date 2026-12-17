@@ -1,0 +1,22 @@
+# MergeMentor — ambiente de desenvolvimento local
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: mergementor-postgres
+    environment:
+      POSTGRES_DB: mergementor
+      POSTGRES_USER: mergementor
+      POSTGRES_PASSWORD: mergementor
+    ports:
+      - "5432:5432"
+    volumes:
+      - mergementor-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mergementor -d mergementor"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mergementor-pgdata:

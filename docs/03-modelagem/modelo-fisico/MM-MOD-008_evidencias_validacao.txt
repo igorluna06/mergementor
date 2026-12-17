@@ -1,0 +1,405 @@
+MM-MOD-008 — Evidências da validação técnica do DDL
+Data da execução: 24/11/2026 17:53 -03
+Ambiente: banco de testes isolado e descartável (mm008_test), cluster temporário criado só para esta validação; nenhum banco existente foi alterado.
+Servidor: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+SHA-256 do script validado: d5fb8890cf2ac3a91b8a242715e9bfcd13cd9b5d033fec60c521a3cdb77ad5a5
+SHA-256 do script de testes: 60c8c798a3917541dec0d35661a8ed707cb3c95a4ff53af02a0fc58c4c9950ee
+
+############ ETAPA 1 — Execução do DDL em banco vazio (psql -v ON_ERROR_STOP=1) ############
+BEGIN
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMIT
+Código de saída: 0
+
+############ ETAPA 2 — Reexecução no mesmo banco (deve falhar: script não idempotente por escolha) ############
+BEGIN
+psql:MM-MOD-008_Modelo_Fisico.sql:67: ERROR:  relation "account" already exists
+Código de saída: 3 (esperado: 3, erro visível; transação desfeita)
+
+############ ETAPA 3 — Conferência pelo catálogo do PostgreSQL ############
+== 1. Tabelas e quantidade de colunas
+          tabela           | colunas | not_null 
+---------------------------+---------+----------
+ account                   |       5 |        4
+ account_deletion_request  |       4 |        4
+ attempt                   |       5 |        5
+ challenge                 |       2 |        2
+ challenge_version         |      14 |        4
+ evaluation_criterion      |       3 |        3
+ expected_issue            |       6 |        2
+ feedback                  |       3 |        3
+ issue_result              |       3 |        3
+ justification             |       3 |        3
+ observation               |       5 |        5
+ password_recovery_request |       4 |        3
+(12 rows)
+
+ total_tabelas | total_colunas | total_not_null | colunas_com_default 
+---------------+---------------+----------------+---------------------
+            12 |            57 |             41 |                   0
+(1 row)
+
+== 2. Colunas, tipos e nulidade
+          tabela           |         coluna          |     tipo     | nulidade 
+---------------------------+-------------------------+--------------+----------
+ account                   | id                      | uuid         | NOT NULL
+ account                   | email                   | varchar(254) | NOT NULL
+ account                   | password_hash           | varchar(255) | NOT NULL
+ account                   | account_type            | varchar(20)  | NOT NULL
+ account                   | display_name            | varchar(50)  | NULL
+ account_deletion_request  | id                      | uuid         | NOT NULL
+ account_deletion_request  | learner_id              | uuid         | NOT NULL
+ account_deletion_request  | account_type            | varchar(20)  | NOT NULL
+ account_deletion_request  | requested_at            | timestamptz  | NOT NULL
+ attempt                   | id                      | uuid         | NOT NULL
+ attempt                   | learner_id              | uuid         | NOT NULL
+ attempt                   | account_type            | varchar(20)  | NOT NULL
+ attempt                   | challenge_version_id    | uuid         | NOT NULL
+ attempt                   | submitted_at            | timestamptz  | NOT NULL
+ challenge                 | id                      | uuid         | NOT NULL
+ challenge                 | status                  | varchar(20)  | NOT NULL
+ challenge_version         | id                      | uuid         | NOT NULL
+ challenge_version         | challenge_id            | uuid         | NOT NULL
+ challenge_version         | version_number          | integer      | NOT NULL
+ challenge_version         | status                  | varchar(20)  | NOT NULL
+ challenge_version         | title                   | varchar(150) | NULL
+ challenge_version         | description             | varchar(500) | NULL
+ challenge_version         | difficulty              | varchar(20)  | NULL
+ challenge_version         | category                | varchar(40)  | NULL
+ challenge_version         | context                 | text         | NULL
+ challenge_version         | problem_statement       | text         | NULL
+ challenge_version         | source_code             | text         | NULL
+ challenge_version         | changes                 | text         | NULL
+ challenge_version         | reference_solution      | text         | NULL
+ challenge_version         | solution_explanation    | text         | NULL
+ evaluation_criterion      | id                      | uuid         | NOT NULL
+ evaluation_criterion      | expected_issue_id       | uuid         | NOT NULL
+ evaluation_criterion      | rule_definition         | text         | NOT NULL
+ expected_issue            | id                      | uuid         | NOT NULL
+ expected_issue            | challenge_version_id    | uuid         | NOT NULL
+ expected_issue            | reference_location      | varchar(255) | NULL
+ expected_issue            | description             | text         | NULL
+ expected_issue            | educational_explanation | text         | NULL
+ expected_issue            | expected_behavior       | text         | NULL
+ feedback                  | id                      | uuid         | NOT NULL
+ feedback                  | attempt_id              | uuid         | NOT NULL
+ feedback                  | completed_at            | timestamptz  | NOT NULL
+ issue_result              | feedback_id             | uuid         | NOT NULL
+ issue_result              | expected_issue_id       | uuid         | NOT NULL
+ issue_result              | recognized              | boolean      | NOT NULL
+ justification             | feedback_id             | uuid         | NOT NULL
+ justification             | expected_issue_id       | uuid         | NOT NULL
+ justification             | observation_id          | uuid         | NOT NULL
+ observation               | id                      | uuid         | NOT NULL
+ observation               | attempt_id              | uuid         | NOT NULL
+ observation               | location                | varchar(255) | NOT NULL
+ observation               | description             | text         | NOT NULL
+ observation               | justification           | text         | NOT NULL
+ password_recovery_request | id                      | uuid         | NOT NULL
+ password_recovery_request | account_id              | uuid         | NOT NULL
+ password_recovery_request | requested_at            | timestamptz  | NOT NULL
+ password_recovery_request | used_at                 | timestamptz  | NULL
+(57 rows)
+
+== 3. Tipos utilizados
+        data_type         | count 
+--------------------------+-------
+ uuid                     |    24
+ character varying        |    14
+ text                     |    12
+ timestamp with time zone |     5
+ boolean                  |     1
+ integer                  |     1
+(6 rows)
+
+== 4. Restrições por tipo
+    tipo     | count 
+-------------+-------
+ CHECK       |     8
+ FOREIGN KEY |    13
+ PRIMARY KEY |    12
+ UNIQUE      |     4
+(4 rows)
+
+          tabela           |                    restricao                     |                                                                                                                                        definicao                                                                                                                                        
+---------------------------+--------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ account                   | ck_account_account_type                          | CHECK (((account_type)::text = ANY ((ARRAY['LEARNER'::character varying, 'ADMINISTRATOR'::character varying])::text[])))
+ account                   | ck_account_display_name_by_type                  | CHECK (((((account_type)::text = 'LEARNER'::text) AND (display_name IS NOT NULL)) OR (((account_type)::text = 'ADMINISTRATOR'::text) AND (display_name IS NULL))))
+ account                   | pk_account                                       | PRIMARY KEY (id)
+ account                   | uq_account_email                                 | UNIQUE (email)
+ account                   | uq_account_id_account_type                       | UNIQUE (id, account_type)
+ account_deletion_request  | ck_account_deletion_request_account_type_learner | CHECK (((account_type)::text = 'LEARNER'::text))
+ account_deletion_request  | pk_account_deletion_request                      | PRIMARY KEY (id)
+ attempt                   | ck_attempt_account_type_learner                  | CHECK (((account_type)::text = 'LEARNER'::text))
+ attempt                   | pk_attempt                                       | PRIMARY KEY (id)
+ challenge                 | ck_challenge_status                              | CHECK (((status)::text = ANY ((ARRAY['UNPUBLISHED'::character varying, 'PUBLISHED'::character varying, 'ARCHIVED'::character varying])::text[])))
+ challenge                 | pk_challenge                                     | PRIMARY KEY (id)
+ challenge_version         | ck_challenge_version_category                    | CHECK (((category)::text = ANY ((ARRAY['LOGIC_AND_CONDITIONS'::character varying, 'DATA_VALIDATION'::character varying, 'ERROR_AND_EXCEPTION_HANDLING'::character varying, 'OBJECT_ORIENTATION'::character varying, 'COLLECTIONS_AND_DATA_MANIPULATION'::character varying])::text[])))
+ challenge_version         | ck_challenge_version_difficulty                  | CHECK (((difficulty)::text = ANY ((ARRAY['BEGINNER'::character varying, 'INTERMEDIATE'::character varying, 'ADVANCED'::character varying])::text[])))
+ challenge_version         | ck_challenge_version_status                      | CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'CURRENT'::character varying, 'SUPERSEDED'::character varying])::text[])))
+ challenge_version         | pk_challenge_version                             | PRIMARY KEY (id)
+ challenge_version         | uq_challenge_version_challenge_id_version_number | UNIQUE (challenge_id, version_number)
+ evaluation_criterion      | pk_evaluation_criterion                          | PRIMARY KEY (id)
+ expected_issue            | pk_expected_issue                                | PRIMARY KEY (id)
+ feedback                  | pk_feedback                                      | PRIMARY KEY (id)
+ feedback                  | uq_feedback_attempt_id                           | UNIQUE (attempt_id)
+ issue_result              | pk_issue_result                                  | PRIMARY KEY (feedback_id, expected_issue_id)
+ justification             | pk_justification                                 | PRIMARY KEY (feedback_id, expected_issue_id, observation_id)
+ observation               | pk_observation                                   | PRIMARY KEY (id)
+ password_recovery_request | pk_password_recovery_request                     | PRIMARY KEY (id)
+(24 rows)
+
+== 5. FKs, colunas e ações referenciais
+          tabela           |                   fk                   |                                                        definicao                                                        | on_delete | on_update | n_colunas 
+---------------------------+----------------------------------------+-------------------------------------------------------------------------------------------------------------------------+-----------+-----------+-----------
+ password_recovery_request | fk_password_recovery_request_account   | FOREIGN KEY (account_id) REFERENCES account(id)                                                                         | NO ACTION | NO ACTION |         1
+ account_deletion_request  | fk_account_deletion_request_account    | FOREIGN KEY (learner_id, account_type) REFERENCES account(id, account_type)                                             | NO ACTION | NO ACTION |         2
+ challenge_version         | fk_challenge_version_challenge         | FOREIGN KEY (challenge_id) REFERENCES challenge(id) ON DELETE RESTRICT                                                  | RESTRICT  | NO ACTION |         1
+ expected_issue            | fk_expected_issue_challenge_version    | FOREIGN KEY (challenge_version_id) REFERENCES challenge_version(id) ON DELETE RESTRICT                                  | RESTRICT  | NO ACTION |         1
+ evaluation_criterion      | fk_evaluation_criterion_expected_issue | FOREIGN KEY (expected_issue_id) REFERENCES expected_issue(id) ON DELETE RESTRICT                                        | RESTRICT  | NO ACTION |         1
+ attempt                   | fk_attempt_account                     | FOREIGN KEY (learner_id, account_type) REFERENCES account(id, account_type)                                             | NO ACTION | NO ACTION |         2
+ attempt                   | fk_attempt_challenge_version           | FOREIGN KEY (challenge_version_id) REFERENCES challenge_version(id) ON DELETE RESTRICT                                  | RESTRICT  | NO ACTION |         1
+ observation               | fk_observation_attempt                 | FOREIGN KEY (attempt_id) REFERENCES attempt(id) ON DELETE RESTRICT                                                      | RESTRICT  | NO ACTION |         1
+ feedback                  | fk_feedback_attempt                    | FOREIGN KEY (attempt_id) REFERENCES attempt(id) ON DELETE RESTRICT                                                      | RESTRICT  | NO ACTION |         1
+ issue_result              | fk_issue_result_expected_issue         | FOREIGN KEY (expected_issue_id) REFERENCES expected_issue(id) ON DELETE RESTRICT                                        | RESTRICT  | NO ACTION |         1
+ issue_result              | fk_issue_result_feedback               | FOREIGN KEY (feedback_id) REFERENCES feedback(id) ON DELETE RESTRICT                                                    | RESTRICT  | NO ACTION |         1
+ justification             | fk_justification_issue_result          | FOREIGN KEY (feedback_id, expected_issue_id) REFERENCES issue_result(feedback_id, expected_issue_id) ON DELETE RESTRICT | RESTRICT  | NO ACTION |         2
+ justification             | fk_justification_observation           | FOREIGN KEY (observation_id) REFERENCES observation(id) ON DELETE RESTRICT                                              | RESTRICT  | NO ACTION |         1
+(13 rows)
+
+ on_delete | count | compostas 
+-----------+-------+-----------
+ NO ACTION |     3 |         2
+ RESTRICT  |    10 |         1
+(2 rows)
+
+== 6. Compatibilidade de tipos FK x referência
+          tabela           |                conname                 |        coluna        |         tipo          |    ref_coluna     |       tipo_ref        | compativel 
+---------------------------+----------------------------------------+----------------------+-----------------------+-------------------+-----------------------+------------
+ password_recovery_request | fk_password_recovery_request_account   | account_id           | uuid                  | id                | uuid                  | t
+ account_deletion_request  | fk_account_deletion_request_account    | learner_id           | uuid                  | id                | uuid                  | t
+ account_deletion_request  | fk_account_deletion_request_account    | account_type         | character varying(20) | account_type      | character varying(20) | t
+ challenge_version         | fk_challenge_version_challenge         | challenge_id         | uuid                  | id                | uuid                  | t
+ expected_issue            | fk_expected_issue_challenge_version    | challenge_version_id | uuid                  | id                | uuid                  | t
+ evaluation_criterion      | fk_evaluation_criterion_expected_issue | expected_issue_id    | uuid                  | id                | uuid                  | t
+ attempt                   | fk_attempt_account                     | learner_id           | uuid                  | id                | uuid                  | t
+ attempt                   | fk_attempt_account                     | account_type         | character varying(20) | account_type      | character varying(20) | t
+ attempt                   | fk_attempt_challenge_version           | challenge_version_id | uuid                  | id                | uuid                  | t
+ observation               | fk_observation_attempt                 | attempt_id           | uuid                  | id                | uuid                  | t
+ feedback                  | fk_feedback_attempt                    | attempt_id           | uuid                  | id                | uuid                  | t
+ issue_result              | fk_issue_result_expected_issue         | expected_issue_id    | uuid                  | id                | uuid                  | t
+ issue_result              | fk_issue_result_feedback               | feedback_id          | uuid                  | id                | uuid                  | t
+ justification             | fk_justification_issue_result          | feedback_id          | uuid                  | feedback_id       | uuid                  | t
+ justification             | fk_justification_issue_result          | expected_issue_id    | uuid                  | expected_issue_id | uuid                  | t
+ justification             | fk_justification_observation           | observation_id       | uuid                  | id                | uuid                  | t
+(16 rows)
+
+== 7. Índices (automáticos e adicionais)
+          tabela           |                        indice                        |                                                                             definicao                                                                              
+---------------------------+------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ account                   | pk_account                                           | CREATE UNIQUE INDEX pk_account ON public.account USING btree (id)
+ account                   | uq_account_email                                     | CREATE UNIQUE INDEX uq_account_email ON public.account USING btree (email)
+ account                   | uq_account_id_account_type                           | CREATE UNIQUE INDEX uq_account_id_account_type ON public.account USING btree (id, account_type)
+ account_deletion_request  | pk_account_deletion_request                          | CREATE UNIQUE INDEX pk_account_deletion_request ON public.account_deletion_request USING btree (id)
+ attempt                   | ix_attempt_challenge_version_id                      | CREATE INDEX ix_attempt_challenge_version_id ON public.attempt USING btree (challenge_version_id)
+ attempt                   | ix_attempt_learner_id_submitted_at                   | CREATE INDEX ix_attempt_learner_id_submitted_at ON public.attempt USING btree (learner_id, submitted_at DESC)
+ attempt                   | pk_attempt                                           | CREATE UNIQUE INDEX pk_attempt ON public.attempt USING btree (id)
+ challenge                 | pk_challenge                                         | CREATE UNIQUE INDEX pk_challenge ON public.challenge USING btree (id)
+ challenge_version         | pk_challenge_version                                 | CREATE UNIQUE INDEX pk_challenge_version ON public.challenge_version USING btree (id)
+ challenge_version         | uq_challenge_version_challenge_id_version_number     | CREATE UNIQUE INDEX uq_challenge_version_challenge_id_version_number ON public.challenge_version USING btree (challenge_id, version_number)
+ challenge_version         | ux_challenge_version_one_current_per_challenge       | CREATE UNIQUE INDEX ux_challenge_version_one_current_per_challenge ON public.challenge_version USING btree (challenge_id) WHERE ((status)::text = 'CURRENT'::text)
+ evaluation_criterion      | ix_evaluation_criterion_expected_issue_id            | CREATE INDEX ix_evaluation_criterion_expected_issue_id ON public.evaluation_criterion USING btree (expected_issue_id)
+ evaluation_criterion      | pk_evaluation_criterion                              | CREATE UNIQUE INDEX pk_evaluation_criterion ON public.evaluation_criterion USING btree (id)
+ expected_issue            | ix_expected_issue_challenge_version_id               | CREATE INDEX ix_expected_issue_challenge_version_id ON public.expected_issue USING btree (challenge_version_id)
+ expected_issue            | pk_expected_issue                                    | CREATE UNIQUE INDEX pk_expected_issue ON public.expected_issue USING btree (id)
+ feedback                  | pk_feedback                                          | CREATE UNIQUE INDEX pk_feedback ON public.feedback USING btree (id)
+ feedback                  | uq_feedback_attempt_id                               | CREATE UNIQUE INDEX uq_feedback_attempt_id ON public.feedback USING btree (attempt_id)
+ issue_result              | pk_issue_result                                      | CREATE UNIQUE INDEX pk_issue_result ON public.issue_result USING btree (feedback_id, expected_issue_id)
+ justification             | pk_justification                                     | CREATE UNIQUE INDEX pk_justification ON public.justification USING btree (feedback_id, expected_issue_id, observation_id)
+ observation               | ix_observation_attempt_id                            | CREATE INDEX ix_observation_attempt_id ON public.observation USING btree (attempt_id)
+ observation               | pk_observation                                       | CREATE UNIQUE INDEX pk_observation ON public.observation USING btree (id)
+ password_recovery_request | ix_password_recovery_request_account_id_requested_at | CREATE INDEX ix_password_recovery_request_account_id_requested_at ON public.password_recovery_request USING btree (account_id, requested_at DESC)
+ password_recovery_request | pk_password_recovery_request                         | CREATE UNIQUE INDEX pk_password_recovery_request ON public.password_recovery_request USING btree (id)
+(23 rows)
+
+ total_indices | adicionais 
+---------------+------------
+            23 |          7
+(1 row)
+
+== 8. Tipos ENUM e defaults (devem ser zero)
+ enums 
+-------
+     0
+(1 row)
+
+ defaults 
+----------
+        0
+(1 row)
+
+
+############ ETAPA 4 — Testes positivos e negativos (MM-MOD-008_testes_validacao.sql) ############
+BEGIN
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+ test_id |   kind   |                                                   rule                                                   | expected | obtained | resultado 
+---------+----------+----------------------------------------------------------------------------------------------------------+----------+----------+-----------
+ P01     | positivo | Aprendiz com display_name (DLR-02)                                                                       | OK       | OK       | PASSOU
+ P02     | positivo | Administrador sem display_name (DLR-02)                                                                  | OK       | OK       | PASSOU
+ P03     | positivo | Desafio UNPUBLISHED                                                                                      | OK       | OK       | PASSOU
+ P04     | positivo | Versão DRAFT com colunas opcionais nulas (RI-05 na aplicação)                                            | OK       | OK       | PASSOU
+ P05     | positivo | Publicação da versão 1 (DRAFT -> CURRENT; challenge -> PUBLISHED)                                        | OK       | OK       | PASSOU
+ P06     | positivo | Problema esperado e critério                                                                             | OK       | OK       | PASSOU
+ P07     | positivo | Tentativa de aprendiz (FK composta + CHECK LEARNER)                                                      | OK       | OK       | PASSOU
+ P08     | positivo | Observações com conteúdo duplicado são aceitas (RQ-33)                                                   | OK       | OK       | PASSOU
+ P09     | positivo | Feedback, resultado reconhecido (BOOLEAN) e fundamentação                                                | OK       | OK       | PASSOU
+ P10     | positivo | Recuperação de senha e solicitação de exclusão de aprendiz                                               | OK       | OK       | PASSOU
+ P11     | positivo | Nova versão: DRAFT -> anterior SUPERSEDED -> nova CURRENT (ordem exigida pelo índice parcial)            | OK       | OK       | PASSOU
+ N01     | negativo | ck_account_account_type: valor fora do domínio                                                           | 23514    | 23514    | PASSOU
+ N02     | negativo | ck_account_display_name_by_type: LEARNER sem display_name                                                | 23514    | 23514    | PASSOU
+ N03     | negativo | ck_account_display_name_by_type: ADMINISTRATOR com display_name                                          | 23514    | 23514    | PASSOU
+ N04     | negativo | uq_account_email: e-mail repetido                                                                        | 23505    | 23505    | PASSOU
+ N05     | negativo | NOT NULL: email nulo                                                                                     | 23502    | 23502    | PASSOU
+ N06     | negativo | DF-04: sem DEFAULT para id (aplicação deve gerar o UUID)                                                 | 23502    | 23502    | PASSOU
+ N07     | negativo | UUID: texto inválido                                                                                     | 22P02    | 22P02    | PASSOU
+ N08     | negativo | VARCHAR(254): e-mail acima do limite                                                                     | 22001    | 22001    | PASSOU
+ N09     | negativo | ck_attempt_account_type_learner: par (admin, ADMINISTRATOR) EXISTE em account, mas é recusado pelo CHECK | 23514    | 23514    | PASSOU
+ N10     | negativo | fk_attempt_account: id de administrador com account_type LEARNER                                         | 23503    | 23503    | PASSOU
+ N11     | negativo | ck_account_deletion_request_account_type_learner: administrador                                          | 23514    | 23514    | PASSOU
+ N12     | negativo | fk_account_deletion_request_account: id de administrador com LEARNER                                     | 23503    | 23503    | PASSOU
+ N13     | negativo | DLR-07 (efeito): mudar o tipo de conta já referenciada é bloqueado pela FK composta                      | 23503    | 23503    | PASSOU
+ N14     | negativo | ck_challenge_status: valor em português                                                                  | 23514    | 23514    | PASSOU
+ N15     | negativo | ck_challenge_version_status: valor fora do domínio                                                       | 23514    | 23514    | PASSOU
+ N16     | negativo | ck_challenge_version_difficulty: valor fora do domínio                                                   | 23514    | 23514    | PASSOU
+ N17     | negativo | ck_challenge_version_category: valor lógico em português                                                 | 23514    | 23514    | PASSOU
+ N18     | negativo | uq_challenge_version_challenge_id_version_number: número repetido no desafio                             | 23505    | 23505    | PASSOU
+ N19     | negativo | ux_challenge_version_one_current_per_challenge: segunda versão CURRENT (RI-04)                           | 23505    | 23505    | PASSOU
+ N20     | negativo | fk_challenge_version_challenge: desafio inexistente                                                      | 23503    | 23503    | PASSOU
+ N21     | negativo | fk_attempt_challenge_version: versão inexistente                                                         | 23503    | 23503    | PASSOU
+ N22     | negativo | NOT NULL: submitted_at nulo                                                                              | 23502    | 23502    | PASSOU
+ N23     | negativo | uq_feedback_attempt_id: segundo feedback para a mesma tentativa                                          | 23505    | 23505    | PASSOU
+ N24     | negativo | pk_issue_result: mesmo problema duas vezes no feedback (RQ-29)                                           | 23505    | 23505    | PASSOU
+ N25     | negativo | BOOLEAN: recognized com valor lógico SIM                                                                 | 22P02    | 22P02    | PASSOU
+ N26     | negativo | NOT NULL: recognized nulo                                                                                | 23502    | 23502    | PASSOU
+ N27     | negativo | fk_justification_issue_result: par (feedback, problema) sem resultado                                    | 23503    | 23503    | PASSOU
+ N28     | negativo | pk_justification: mesma ligação repetida                                                                 | 23505    | 23505    | PASSOU
+ N29     | negativo | fk_justification_observation: observação inexistente                                                     | 23503    | 23503    | PASSOU
+ N30     | negativo | RESTRICT: excluir desafio com versões                                                                    | 23503    | 23503    | PASSOU
+ N31     | negativo | RESTRICT: excluir versão com problemas/tentativas                                                        | 23503    | 23503    | PASSOU
+ N32     | negativo | RESTRICT: excluir problema com critério/resultado                                                        | 23503    | 23503    | PASSOU
+ N33     | negativo | RESTRICT: excluir tentativa com observações/feedback                                                     | 23503    | 23503    | PASSOU
+ N34     | negativo | RESTRICT: excluir observação usada em fundamentação                                                      | 23503    | 23503    | PASSOU
+ N35     | negativo | RESTRICT: excluir feedback com resultados                                                                | 23503    | 23503    | PASSOU
+ N36     | negativo | RESTRICT: excluir resultado com fundamentação                                                            | 23503    | 23503    | PASSOU
+ N37     | negativo | NO ACTION provisório (P2/P24): excluir aprendiz com tentativas/solicitações                              | 23503    | 23503    | PASSOU
+ N38     | negativo | NO ACTION provisório (P24): excluir conta com solicitação de recuperação                                 | 23503    | 23503    | PASSOU
+(49 rows)
+   kind   | total | passou | falhou 
+----------+-------+--------+--------
+ negativo |    38 |     38 |      0
+ positivo |    11 |     11 |      0
+(2 rows)
+psql:MM-MOD-008_testes_validacao.sql:210: NOTICE:  Todos os testes passaram.
+DO
+ROLLBACK
+Código de saída: 0
+
+############ ETAPA 5 — Prova complementar: sem o CHECK, a FK composta aceitaria um administrador ############
+BEGIN
+ALTER TABLE
+INSERT 0 1
+                                    resultado                                    
+---------------------------------------------------------------------------------
+ Inserção ACEITA sem o CHECK: a FK composta sozinha não garante LEARNER (DLR-02)
+(1 row)
+
+ROLLBACK
+Linhas remanescentes após os testes: 0
+
+############ ETAPA 6 — Verificação de harness (o teste detecta comando aceito indevidamente e SQLSTATE divergente) ############
+BEGIN
+CREATE TABLE
+CREATE FUNCTION
+ 
+ 
+ test_id | obtained | passed 
+---------+----------+--------
+ S01     | ACEITO   | f
+ S02     | 23514    | f
+(2 rows)
+ challenge_rows_left 
+                   0
+ROLLBACK
+
+############ APÊNDICE — Consultas de catálogo usadas na ETAPA 3 ############
+\echo '== 1. Tabelas e quantidade de colunas'
+SELECT c.relname AS tabela, count(a.attnum) AS colunas,
+       count(a.attnum) FILTER (WHERE a.attnotnull) AS not_null
+FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
+WHERE n.nspname='public' AND c.relkind='r' GROUP BY c.relname ORDER BY c.relname;
+SELECT count(DISTINCT table_name) AS total_tabelas, count(*) AS total_colunas,
+       count(*) FILTER (WHERE is_nullable='NO') AS total_not_null,
+       count(*) FILTER (WHERE column_default IS NOT NULL) AS colunas_com_default
+FROM information_schema.columns WHERE table_schema='public';
+\echo '== 2. Colunas, tipos e nulidade'
+SELECT table_name AS tabela, column_name AS coluna,
+       CASE WHEN data_type='character varying' THEN 'varchar('||character_maximum_length||')'
+            WHEN data_type='timestamp with time zone' THEN 'timestamptz' ELSE data_type END AS tipo,
+       CASE is_nullable WHEN 'NO' THEN 'NOT NULL' ELSE 'NULL' END AS nulidade
+FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name, ordinal_position;
+\echo '== 3. Tipos utilizados'
+SELECT data_type, count(*) FROM information_schema.columns WHERE table_schema='public' GROUP BY 1 ORDER BY 2 DESC;
+\echo '== 4. Restrições por tipo'
+SELECT CASE contype WHEN 'p' THEN 'PRIMARY KEY' WHEN 'u' THEN 'UNIQUE' WHEN 'f' THEN 'FOREIGN KEY' WHEN 'c' THEN 'CHECK' END AS tipo, count(*)
+FROM pg_constraint WHERE connamespace='public'::regnamespace GROUP BY 1 ORDER BY 1;
+SELECT conrelid::regclass AS tabela, conname AS restricao, pg_get_constraintdef(oid) AS definicao
+FROM pg_constraint WHERE connamespace='public'::regnamespace AND contype IN ('p','u','c')
+ORDER BY conrelid::regclass::text, contype, conname;
+\echo '== 5. FKs, colunas e ações referenciais'
+SELECT conrelid::regclass AS tabela, conname AS fk,
+       pg_get_constraintdef(oid) AS definicao,
+       CASE confdeltype WHEN 'r' THEN 'RESTRICT' WHEN 'a' THEN 'NO ACTION' WHEN 'c' THEN 'CASCADE' WHEN 'n' THEN 'SET NULL' WHEN 'd' THEN 'SET DEFAULT' END AS on_delete,
+       CASE confupdtype WHEN 'r' THEN 'RESTRICT' WHEN 'a' THEN 'NO ACTION' WHEN 'c' THEN 'CASCADE' END AS on_update,
+       array_length(conkey,1) AS n_colunas
+FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace ORDER BY 1,2;
+SELECT CASE confdeltype WHEN 'r' THEN 'RESTRICT' WHEN 'a' THEN 'NO ACTION' ELSE confdeltype::text END AS on_delete, count(*),
+       count(*) FILTER (WHERE array_length(conkey,1)>1) AS compostas
+FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace GROUP BY 1;
+\echo '== 6. Compatibilidade de tipos FK x referência'
+SELECT c.conrelid::regclass AS tabela, c.conname, a.attname AS coluna, format_type(a.atttypid,a.atttypmod) AS tipo,
+       r.attname AS ref_coluna, format_type(r.atttypid,r.atttypmod) AS tipo_ref,
+       (format_type(a.atttypid,a.atttypmod)=format_type(r.atttypid,r.atttypmod)) AS compativel
+FROM pg_constraint c
+CROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS k(col, refcol)
+JOIN pg_attribute a ON a.attrelid=c.conrelid AND a.attnum=k.col
+JOIN pg_attribute r ON r.attrelid=c.confrelid AND r.attnum=k.refcol
+WHERE c.contype='f' AND c.connamespace='public'::regnamespace ORDER BY 1,2;
+\echo '== 7. Índices (automáticos e adicionais)'
+SELECT tablename AS tabela, indexname AS indice, indexdef AS definicao FROM pg_indexes WHERE schemaname='public' ORDER BY tablename, indexname;
+SELECT count(*) AS total_indices,
+       count(*) FILTER (WHERE indexname LIKE 'ix\_%' OR indexname LIKE 'ux\_%') AS adicionais
+FROM pg_indexes WHERE schemaname='public';
+\echo '== 8. Tipos ENUM e defaults (devem ser zero)'
+SELECT count(*) AS enums FROM pg_type WHERE typtype='e' AND typnamespace='public'::regnamespace;
+SELECT count(*) AS defaults FROM pg_attrdef d JOIN pg_class c ON c.oid=d.adrelid WHERE c.relnamespace='public'::regnamespace;
