@@ -1,3 +1,13 @@
 spring:
   application:
     name: mergementor
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mergementor
+    username: mergementor
+    password: mergementor
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
