@@ -1,0 +1,82 @@
+package io.github.igorluna06.mergementor.catalog.api;
+
+import io.github.igorluna06.mergementor.TestcontainersConfiguration;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class CatalogControllerTests {
+
+    private static final String SEEDED_CHALLENGE_ID = "d5d26a75-c967-4cfd-9ac2-ca81f0dd5cf0";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Test
+    void shouldListSeededChallengeWithCatalogFields() throws Exception {
+        mockMvc.perform(get("/api/challenges"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(SEEDED_CHALLENGE_ID))
+                .andExpect(jsonPath("$[0].title").value("Desconto progressivo no checkout"))
+                .andExpect(jsonPath("$[0].description").isNotEmpty())
+                .andExpect(jsonPath("$[0].difficulty").value("BEGINNER"))
+                .andExpect(jsonPath("$[0].category").value("LOGIC_AND_CONDITIONS"));
+    }
+
+    @Test
+    void shouldNotExposeAnswerKeyInCatalog() throws Exception {
+        mockMvc.perform(get("/api/challenges"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].referenceSolution").doesNotExist())
+                .andExpect(jsonPath("$[0].solutionExplanation").doesNotExist())
+                .andExpect(jsonPath("$[0].sourceCode").doesNotExist());
+    }
+
+    @Test
+    @Transactional
+    void shouldListOnlyCurrentVersionsOfPublishedChallenges() throws Exception {
+        UUID unpublishedChallenge = insertChallenge("UNPUBLISHED");
+        insertVersion(unpublishedChallenge, 1, "CURRENT");
+
+        UUID publishedWithoutCurrentVersion = insertChallenge("PUBLISHED");
+        insertVersion(publishedWithoutCurrentVersion, 1, "DRAFT");
+
+        mockMvc.perform(get("/api/challenges"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(hasItem(SEEDED_CHALLENGE_ID)))
+                .andExpect(jsonPath("$[*].id").value(not(hasItem(unpublishedChallenge.toString()))))
+                .andExpect(jsonPath("$[*].id").value(not(hasItem(publishedWithoutCurrentVersion.toString()))));
+    }
+
+    private UUID insertChallenge(String status) {
+        UUID id = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO challenge (id, status) VALUES (?, ?)", id, status);
+        return id;
+    }
+
+    private void insertVersion(UUID challengeId, int versionNumber, String status) {
+        jdbcTemplate.update("""
+                INSERT INTO challenge_version (id, challenge_id, version_number, status, title)
+                VALUES (?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), challengeId, versionNumber, status, "Test challenge " + status);
+    }
+}
