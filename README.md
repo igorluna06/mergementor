@@ -1,5 +1,7 @@
 # MergeMentor
 
+![CI](https://github.com/igorluna06/mergementor/actions/workflows/ci.yml/badge.svg)
+
 Plataforma educacional para praticar **revisão de código**: o usuário analisa alterações em desafios inspirados em situações reais, registra os problemas que encontrou com justificativa e recebe feedback explicável sobre o que acertou e o que deixou passar.
 
 > **Status:** em desenvolvimento.
