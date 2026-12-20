@@ -3,7 +3,7 @@ spring:
     name: mergementor
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/mergementor
+    url: jdbc:postgresql://localhost:5433/mergementor
     username: mergementor
     password: mergementor
 

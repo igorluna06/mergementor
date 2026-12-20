@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: mergementor
       POSTGRES_PASSWORD: mergementor
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - mergementor-pgdata:/var/lib/postgresql
     healthcheck:
