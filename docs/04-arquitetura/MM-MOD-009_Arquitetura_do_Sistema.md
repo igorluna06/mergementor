@@ -3,10 +3,10 @@
 | Campo | Valor |
 |---|---|
 | Identificador | MM-MOD-009 |
-| Versão | 0.4 |
+| Versão | 0.5 |
 | Status | **Em elaboração.** Contém apenas as decisões já aprovadas; as demais seções serão preenchidas de forma incremental. |
 | Fase | 4. Arquitetura e projeto técnico |
-| Data | 24/11/2026 |
+| Data | 20/12/2026 |
 | Autor | Igor (com apoio do Claude como mentor) |
 | Localização | `docs/04-arquitetura/` |
 | ADRs | `decisions/` (índice em `decisions/README.md`) |
@@ -109,7 +109,22 @@ Não são permitidos ciclos entre módulos. A verificação automática dessas r
 
 ## 8. Persistência
 
-*A elaborar (AD-05 a AD-08).*
+### 8.1 Criação e evolução do esquema
+
+**[Decisão — AD-06 / [ADR-006](../../decisions/ADR-006_Evolucao_do_Esquema_Flyway.md)]**
+
+1. O esquema é criado e evoluído exclusivamente pelo **Flyway**, com migrações `V<n>__<descricao>.sql` em `backend/src/main/resources/db/migration`.
+2. A **V1** é o DDL do MM-MOD-008, sem `BEGIN`/`COMMIT`.
+3. Uma migração aplicada **nunca é editada**; toda mudança entra em nova migração.
+4. O Hibernate usa **`ddl-auto: validate`** em todos os ambientes.
+5. Os desafios da entrega 1 entram por **migrações de seed** (a partir da V2), com UUIDs fixos, *dollar quoting* e critérios em migração posterior (AD-16).
+6. Migração que altere a estrutura do MM-MOD-008 exige análise de impacto, aprovação do Igor e atualização da modelagem.
+
+Justificativa resumida: o esquema já existe em SQL validado e contém restrições (`CHECK`, índice parcial, nomes padronizados) que o Hibernate não reproduziria; scripts manuais não rodam no CI. O Liquibase também atenderia, mas sem vantagem para um único PostgreSQL. Alternativas e consequências na ADR-006.
+
+### 8.2 Demais decisões de persistência
+
+*A elaborar (AD-05, AD-07, AD-08).*
 
 ## 9. Fluxos críticos
 
@@ -170,7 +185,7 @@ Justificativa resumida: com uma única origem não há CORS, e a sessão (AD-09)
 
 **Compatibilidade verificada (fontes oficiais, 24/11/2026):** Java 25 ↔ Spring Boot 4.2 (suporta Java 17 a 27); Maven 3.6.3+ ↔ Spring Boot 4.2; Hibernate 7.4 ↔ Java 25; Hibernate 7.4 ↔ PostgreSQL 18 (mínimo do dialeto 14.0, sem certificação explícita da 18); Flyway ↔ PostgreSQL 18 (versão listada como verificada). **Não confirmados:** driver JDBC 42.7.14 ↔ PostgreSQL 18 (risco baixo) e bibliotecas de terceiros ainda não escolhidas (PT-03). Detalhes e fontes na ADR-004.
 
-> **Limitação explícita — DDL não validado no PostgreSQL 18.** O DDL do MM-MOD-008 está validado **somente no PostgreSQL 16**. A revalidação no PostgreSQL 18 **não foi executada**: o repositório oficial de pacotes estava inacessível no ambiente de trabalho, e o uso de um binário não oficial foi bloqueado pelo controle de segurança. Até a conclusão da PT-02, nenhum documento deve afirmar que o DDL foi validado no PostgreSQL 18. O MM-MOD-008 não foi alterado.
+> **Limitação explícita — DDL parcialmente validado no PostgreSQL 18.** Em 17/12/2026 (estratégia R2 da PT-02), o script do MM-MOD-008 foi aplicado como migração V1 em `postgres:18` via Testcontainers, e o teste `DatabaseMigrationTests` confirmou a versão 18, a migração bem-sucedida e as 12 tabelas. **Os 49 testes de validação (`MM-MOD-008_testes_validacao.sql`) ainda não foram reexecutados no PostgreSQL 18.** Até a conclusão da PT-02, nenhum documento deve afirmar que o DDL foi integralmente validado no PostgreSQL 18. O MM-MOD-008 não foi alterado.
 
 ### 16.2 Ambientes e configuração
 
@@ -185,7 +200,7 @@ Justificativa resumida: com uma única origem não há CORS, e a sessão (AD-09)
 | AD-03 | Organização interna do backend | **Aprovada** (24/11/2026) | [ADR-003](../../decisions/ADR-003_Organizacao_Interna_Backend.md) |
 | AD-04 | Versões de Java, Spring Boot e PostgreSQL | **Aprovada** (24/11/2026) | [ADR-004](../../decisions/ADR-004_Versoes_Plataforma.md) |
 | AD-05 | Tecnologia de acesso a dados | A decidir | — |
-| AD-06 | Criação e evolução do esquema (*migrations*) | A decidir | — |
+| AD-06 | Criação e evolução do esquema (*migrations*) | **Aprovada** (20/12/2026) | [ADR-006](../../decisions/ADR-006_Evolucao_do_Esquema_Flyway.md) |
 | AD-07 | Mapeamento das contas e da FK composta | A decidir | — |
 | AD-08 | UUID gerado pela aplicação com JPA | A decidir | — |
 | AD-09 | Sessão: servidor ou JWT; renovação e revogação | A decidir | — |
@@ -223,7 +238,7 @@ Justificativa resumida: com uma única origem não há CORS, e a sessão (AD-09)
 | ID | Pendência | Origem | Prazo |
 |---|---|---|---|
 | PT-01 | Escolher entre Spring Boot servindo os arquivos do frontend (A) e proxy reverso (C) | AD-02 / ADR-002 | Fase 8 |
-| PT-02 | Revalidar o DDL do MM-MOD-008 (script e 49 testes) no PostgreSQL 18. **Estratégia aprovada:** R1, imagem oficial `postgres:18` em contêiner descartável, se o Docker estiver disponível e funcionando; caso contrário, R2, validação com Testcontainers e `postgres:18` no início da implementação. Resultado registrado neste documento, sem alterar o MM-MOD-008 | AD-04 / ADR-004 | Antes de iniciar a implementação da persistência |
+| PT-02 | Revalidar o DDL do MM-MOD-008 (script e 49 testes) no PostgreSQL 18. **Estratégia aprovada:** R1, imagem oficial `postgres:18` em contêiner descartável, se o Docker estiver disponível e funcionando; caso contrário, R2, validação com Testcontainers e `postgres:18` no início da implementação. Resultado registrado neste documento, sem alterar o MM-MOD-008. **Situação (20/12/2026): parcial** — script aplicado e verificado via R2 (§16.1); 49 testes pendentes | AD-04 / ADR-004 | Antes de iniciar a implementação da persistência |
 | PT-03 | Verificar a compatibilidade com Spring Boot 4.2 e Java 25 de cada biblioteca de terceiros quando for selecionada (por exemplo: documentação da API, verificação de arquitetura) | AD-04 / ADR-004 | Na decisão que selecionar a biblioteca |
 
 ### 19.3 Riscos técnicos
@@ -232,7 +247,7 @@ Justificativa resumida: com uma única origem não há CORS, e a sessão (AD-09)
 |---|---|---|---|
 | RT-01 | O suporte OSS do Spring Boot 4.2 termina em 31/12/2027; sem atualização, o projeto ficaria sem correções de segurança | Planejar a atualização para a linha seguinte antes dessa data | AD-04 |
 | RT-02 | Material de estudo majoritariamente em Spring Boot 3.x; exemplos podem não funcionar na linha 4 | Consultar a documentação oficial da versão 4.2 e o guia de migração | AD-04 |
-| RT-03 | DDL ainda não executado no PostgreSQL 18 | PT-02 | AD-04 |
+| RT-03 | DDL executado no PostgreSQL 18, mas sem os 49 testes de validação | PT-02 | AD-04 |
 
 ### 19.4 Pendências de produto e modelagem que a arquitetura deve acomodar, sem decidir
 
@@ -250,3 +265,4 @@ P2, P12, P13, P14, P15, P16 a P24 e os parâmetros da MM-REQ-001 §10. *Detalham
 | 0.2 | 24/11/2026 | AD-02 aprovada (ADR-002): mesma origem, monorepo, proxy em desenvolvimento, prefixo `/api/`; pendência técnica PT-01. | Em elaboração |
 | 0.3 | 24/11/2026 | AD-03 aprovada (ADR-003): módulos, estrutura interna e regras de comunicação. | Em elaboração |
 | 0.4 | 24/11/2026 | AD-04 aprovada (ADR-004): Java 25 LTS (Temurin), Spring Boot 4.2.x, PostgreSQL 18.x, Maven e política de atualização; compatibilidade verificada; limitação explícita do DDL não validado no PostgreSQL 18; PT-02 (com estratégia R1/R2), PT-03; riscos RT-01 a RT-03. | Em elaboração |
+| 0.5 | 20/12/2026 | AD-06 aprovada (ADR-006): Flyway, V1 = DDL do MM-MOD-008, migrações imutáveis, `ddl-auto: validate`, seed por migração (§8.1). PT-02 atualizada para parcial (script aplicado no PostgreSQL 18 via R2; 49 testes pendentes); §16.1 e RT-03 ajustados. | Em elaboração |
