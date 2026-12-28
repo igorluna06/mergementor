@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -27,6 +29,12 @@ public class PublishedChallengeQueryService {
                 .toList();
     }
 
+    public Optional<PublishedChallengeDetails> findChallengeById(UUID challengeId) {
+        return challengeVersionRepository
+                .findByChallengeIdAndStatuses(challengeId, ChallengeVersionStatus.CURRENT, ChallengeStatus.PUBLISHED)
+                .map(PublishedChallengeQueryService::toDetails);
+    }
+
     private static PublishedChallengeSummary toSummary(ChallengeVersion version) {
         return new PublishedChallengeSummary(
                 version.getChallenge().getId(),
@@ -35,4 +43,16 @@ public class PublishedChallengeQueryService {
                 version.getDifficulty(),
                 version.getCategory());
     }
-}
+
+    private static PublishedChallengeDetails toDetails(ChallengeVersion version) {
+        return new PublishedChallengeDetails(
+                version.getChallenge().getId(),
+                version.getTitle(),
+                version.getDescription(),
+                version.getDifficulty(),
+                version.getCategory(),
+                version.getContext(),
+                version.getProblemStatement(),
+                version.getSourceCode(),
+                version.getChanges());
+    }}

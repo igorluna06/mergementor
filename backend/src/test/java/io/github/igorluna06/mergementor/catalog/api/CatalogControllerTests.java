@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -65,6 +66,21 @@ class CatalogControllerTests {
                 .andExpect(jsonPath("$[*].id").value(hasItem(SEEDED_CHALLENGE_ID)))
                 .andExpect(jsonPath("$[*].id").value(not(hasItem(unpublishedChallenge.toString()))))
                 .andExpect(jsonPath("$[*].id").value(not(hasItem(publishedWithoutCurrentVersion.toString()))));
+    }
+
+    @Test
+    void shouldReturnDetailsOfPublishedChallenge() throws Exception {
+        mockMvc.perform(get("/api/challenges/{challengeId}", SEEDED_CHALLENGE_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(SEEDED_CHALLENGE_ID))
+                .andExpect(jsonPath("$.title").value("Desconto progressivo no checkout"))
+                .andExpect(jsonPath("$.description").isNotEmpty())
+                .andExpect(jsonPath("$.difficulty").value("BEGINNER"))
+                .andExpect(jsonPath("$.category").value("LOGIC_AND_CONDITIONS"))
+                .andExpect(jsonPath("$.context").isNotEmpty())
+                .andExpect(jsonPath("$.problemStatement").isNotEmpty())
+                .andExpect(jsonPath("$.sourceCode").value(startsWith("package com.lojaexpress.checkout;")))
+                .andExpect(jsonPath("$.changes").value(startsWith("--- a/")));
     }
 
     private UUID insertChallenge(String status) {
