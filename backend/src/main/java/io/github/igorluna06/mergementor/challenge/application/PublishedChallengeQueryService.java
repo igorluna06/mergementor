@@ -1,9 +1,9 @@
 package io.github.igorluna06.mergementor.challenge.application;
 
-import io.github.igorluna06.mergementor.challenge.domain.ChallengeStatus;
-import io.github.igorluna06.mergementor.challenge.domain.ChallengeVersion;
-import io.github.igorluna06.mergementor.challenge.domain.ChallengeVersionStatus;
+import io.github.igorluna06.mergementor.challenge.domain.*;
 import io.github.igorluna06.mergementor.challenge.infrastructure.persistence.ChallengeVersionRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +33,20 @@ public class PublishedChallengeQueryService {
         return challengeVersionRepository
                 .findByChallengeIdAndStatuses(challengeId, ChallengeVersionStatus.CURRENT, ChallengeStatus.PUBLISHED)
                 .map(PublishedChallengeQueryService::toDetails);
+    }
+
+    public Page<PublishedChallengeSummary> search(
+            Difficulty difficulty,
+            Category category,
+            String search,
+            Pageable pageable
+    ) {
+
+        String normalizedSearch = search == null ? "" : search.strip();
+
+        return challengeVersionRepository
+                .searchByStatuses(ChallengeVersionStatus.CURRENT, ChallengeStatus.PUBLISHED, difficulty, category, normalizedSearch, pageable)
+                .map(PublishedChallengeQueryService::toSummary);
     }
 
     private static PublishedChallengeSummary toSummary(ChallengeVersion version) {
