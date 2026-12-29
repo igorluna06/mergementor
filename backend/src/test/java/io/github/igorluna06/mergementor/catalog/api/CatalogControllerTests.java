@@ -83,6 +83,43 @@ class CatalogControllerTests {
                 .andExpect(jsonPath("$.changes").value(startsWith("--- a/")));
     }
 
+    @Test
+    void shouldReturnBadRequestWhenIdIsInvalid() throws Exception {
+        mockMvc.perform(get("/api/challenges/{challengeId}", "invalid-id"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenChallengeDoesNotExist() throws Exception {
+        mockMvc.perform(get("/api/challenges/{challengeId}", UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Desafio não encontrado."));
+    }
+
+    @Test
+    void shouldNotExposeAnswerKeyInDetails() throws Exception {
+        mockMvc.perform(get("/api/challenges/{challengeId}", SEEDED_CHALLENGE_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.referenceSolution").doesNotExist())
+                .andExpect(jsonPath("$.solutionExplanation").doesNotExist());
+    }
+
+    @Test
+    @Transactional
+    void shouldReturnNotFoundWhenChallengeIsNotPublished() throws Exception {
+        UUID unpublishedChallenge = insertChallenge("UNPUBLISHED");
+        insertVersion(unpublishedChallenge, 1, "CURRENT");
+
+        UUID archivedChallenge = insertChallenge("ARCHIVED");
+        insertVersion(archivedChallenge, 1, "CURRENT");
+
+        mockMvc.perform(get("/api/challenges/{challengeId}", unpublishedChallenge))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/challenges/{challengeId}", archivedChallenge))
+                .andExpect(status().isNotFound());
+    }
+
     private UUID insertChallenge(String status) {
         UUID id = UUID.randomUUID();
         jdbcTemplate.update("INSERT INTO challenge (id, status) VALUES (?, ?)", id, status);
