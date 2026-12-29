@@ -36,20 +36,20 @@ class CatalogControllerTests {
     void shouldListSeededChallengeWithCatalogFields() throws Exception {
         mockMvc.perform(get("/api/challenges"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(SEEDED_CHALLENGE_ID))
-                .andExpect(jsonPath("$[0].title").value("Desconto progressivo no checkout"))
-                .andExpect(jsonPath("$[0].description").isNotEmpty())
-                .andExpect(jsonPath("$[0].difficulty").value("BEGINNER"))
-                .andExpect(jsonPath("$[0].category").value("LOGIC_AND_CONDITIONS"));
+                .andExpect(jsonPath("$[*].id").value(hasItem(SEEDED_CHALLENGE_ID)))
+                .andExpect(jsonPath("$[?(@.id == '%s')].title", SEEDED_CHALLENGE_ID).value("Desconto progressivo no checkout"))
+                .andExpect(jsonPath("$[?(@.id == '%s')].description", SEEDED_CHALLENGE_ID).value(hasItem(startsWith("A nova regra"))))
+                .andExpect(jsonPath("$[?(@.id == '%s')].difficulty", SEEDED_CHALLENGE_ID).value("BEGINNER"))
+                .andExpect(jsonPath("$[?(@.id == '%s')].category", SEEDED_CHALLENGE_ID).value("LOGIC_AND_CONDITIONS"));
     }
 
     @Test
     void shouldNotExposeAnswerKeyInCatalog() throws Exception {
         mockMvc.perform(get("/api/challenges"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].referenceSolution").doesNotExist())
-                .andExpect(jsonPath("$[0].solutionExplanation").doesNotExist())
-                .andExpect(jsonPath("$[0].sourceCode").doesNotExist());
+                .andExpect(jsonPath("$[*].referenceSolution").doesNotExist())
+                .andExpect(jsonPath("$[*].solutionExplanation").doesNotExist())
+                .andExpect(jsonPath("$[*].sourceCode").doesNotExist());
     }
 
     @Test
