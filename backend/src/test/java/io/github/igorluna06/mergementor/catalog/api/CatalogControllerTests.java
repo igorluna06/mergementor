@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -160,6 +161,13 @@ class CatalogControllerTests {
                 .andExpect(jsonPath("$.problemStatement").isNotEmpty())
                 .andExpect(jsonPath("$.sourceCode").value(startsWith("package com.lojaexpress.checkout;")))
                 .andExpect(jsonPath("$.changes").value(startsWith("--- a/")));
+    }
+
+    @Test
+    void shouldPreserveSourceCodeIndentation() throws Exception {
+        mockMvc.perform(get("/api/challenges/{challengeId}", CSV_CHALLENGE_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sourceCode").value(containsString("\n    public List<StockItem> read")));
     }
 
     @Test
